@@ -26,6 +26,7 @@ src/app/(tabs)/
 └── budgets.tsx        # metas mensais por categoria com barra de progresso + exportar CSV
 src/database/database.ts   # conexão e CRUD do SQLite (tabelas transactions, investments, budgets)
 src/constants/theme.ts     # tokens de tema (ainda não usados pelas telas das abas)
+src/utils/                 # money.ts (formatar/ler R$), csv.ts (backup), confirm.ts (confirmação de exclusão)
 ```
 
 - Layout usa `useSafeAreaInsets` (barra inferior não fica sob a navegação do Android) e `useWindowDimensions` (gráficos acompanham rotação/tablet).
@@ -37,10 +38,10 @@ src/constants/theme.ts     # tokens de tema (ainda não usados pelas telas das a
 Débitos conhecidos:
 
 - Espaçamentos e raios fora de um grid de 8px; cores fixas repetidas em cada tela; sombras duras; emoji em títulos.
-- Campo de valor aceita texto livre (`.replace(',', '.')`) e valida com `Alert.alert`: falta máscara monetária em tempo real.
-- Botões de excluir menores que 44×44 (sem `hitSlop`); botão de CSV deveria ir para o header/configurações.
-- `useState<any[]>`, itens de `FlatList` sem memoização, números sem `fontVariant: ['tabular-nums']`.
-- `expo-local-authentication` continua no `package.json` sem uso.
+- Valores são lidos por `parseCurrency` (`src/utils/money.ts`, aceita `1.299,90`), mas ainda falta máscara monetária em tempo real; a validação ainda usa `Alert.alert`.
+- Botão de CSV deveria ir para o header/configurações.
+- Itens de `FlatList` sem memoização, números sem `fontVariant: ['tabular-nums']`.
+- Não há testes nem ESLint instalado (`npm run lint` falha).
 
 Roadmap em 7 passos:
 

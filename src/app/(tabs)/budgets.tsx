@@ -2,9 +2,12 @@ import { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Modal, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import * as FileSystem from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { getBudgets, setBudget, deleteBudget, Budget, getTransactions } from '../../database/database';
+import { formatCurrency, parseCurrency } from '../../utils/money';
+import { confirmDelete } from '../../utils/confirm';
+import { buildTransactionsCsv } from '../../utils/csv';
 
 export default function Budgets() {
   const [budgets, setBudgets] = useState<Budget[]>([]);
@@ -39,13 +42,14 @@ export default function Budgets() {
   };
 
   const handleAdd = () => {
-    const parsedAmount = parseFloat(amount.replace(',', '.'));
-    if (!category || isNaN(parsedAmount)) {
-      Alert.alert('Erro', 'Preencha todos os campos corretamente.');
+    const parsedAmount = parseCurrency(amount);
+    const name = category.trim();
+    if (!name || parsedAmount === null) {
+      Alert.alert('Erro', 'Preencha a categoria e um limite maior que zero (ex: 800,00).');
       return;
     }
 
-    setBudget({ category, amount: parsedAmount });
+    setBudget({ category: name, amount: parsedAmount });
     
     setCategory('');
     setAmount('');
@@ -55,18 +59,15 @@ export default function Budgets() {
 
   const exportData = async () => {
     try {
-      const transactions = getTransactions();
-      let csv = 'ID,Tipo,Valor,Categoria,Data,Descricao,MetodoPagamento\\n';
-      transactions.forEach(t => {
-        csv += t.id + ',' + t.type + ',' + t.amount + ',' + t.category + ',' + t.date + ',' + t.description + ',' + (t.paymentMethod || '') + '\\n';
-      });
-      
-      const path = FileSystem.documentDirectory + 'financas_backup.csv';
-      await FileSystem.writeAsStringAsync(path, csv, { encoding: FileSystem.EncodingType.UTF8 });
-      
+      const csv = buildTransactionsCsv(getTransactions());
+
+      const file = new File(Paths.document, 'financas_backup.csv');
+      file.create({ overwrite: true });
+      file.write(csv);
+
       const isAvailable = await Sharing.isAvailableAsync();
       if (isAvailable) {
-        await Sharing.shareAsync(path);
+        await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Backup das transações' });
       } else {
         Alert.alert('Aviso', 'Compartilhamento não disponível no seu dispositivo.');
       }
@@ -75,13 +76,16 @@ export default function Budgets() {
     }
   };
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+  const handleDelete = (item: Budget) => {
+    confirmDelete(`a meta de "${item.category}"`, () => {
+      deleteBudget(item.category);
+      loadData();
+    });
   };
 
   const renderItem = ({ item }: { item: Budget }) => {
     const spent = expensesByCategory[item.category] || 0;
-    const progress = Math.min(spent / item.amount, 1);
+    const progress = item.amount > 0 ? Math.min(spent / item.amount, 1) : 1;
     const isOverBudget = spent > item.amount;
     const barColor = isOverBudget ? '#c62828' : (progress > 0.8 ? '#f57c00' : '#2e7d32');
 
@@ -89,14 +93,14 @@ export default function Budgets() {
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <Text style={styles.categoryName}>{item.category}</Text>
-          <TouchableOpacity onPress={() => { deleteBudget(item.category); loadData(); }}>
+          <TouchableOpacity onPress={() => handleDelete(item)} hitSlop={12} accessibilityLabel={`Excluir meta ${item.category}`}>
             <MaterialIcons name="delete-outline" size={20} color="#999" />
           </TouchableOpacity>
         </View>
         <Text style={styles.budgetAmount}>{formatCurrency(spent)} / {formatCurrency(item.amount)}</Text>
         
         <View style={styles.progressBarBg}>
-          <View style={[styles.progressBarFill, { width: (progress * 100) + '%', backgroundColor: barColor }]} />
+          <View style={[styles.progressBarFill, { width: `${progress * 100}%`, backgroundColor: barColor }]} />
         </View>
         {isOverBudget && <Text style={styles.warningText}>Limite excedido!</Text>}
       </View>
@@ -143,7 +147,7 @@ export default function Budgets() {
             />
             <TextInput
               style={styles.input}
-              placeholder="Limite Mensal Máximo (ex: 800.00)"
+              placeholder="Limite Mensal Máximo (ex: 800,00)"
               value={amount}
               onChangeText={setAmount}
               keyboardType="numeric"

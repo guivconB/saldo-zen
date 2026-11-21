@@ -35,21 +35,21 @@ O **SaldoZen** é um aplicativo mobile focado em simplicidade e privacidade para
 
 ### Passos
 1. Clone este repositório:
-   \`\`\`bash
-   git clone https://github.com/seu-usuario/saldo-zen.git
-   \`\`\`
+   ```bash
+   git clone https://github.com/guivconB/minhas-financas.git
+   ```
 2. Entre na pasta do projeto:
-   \`\`\`bash
-   cd saldo-zen
-   \`\`\`
+   ```bash
+   cd minhas-financas
+   ```
 3. Instale as dependências:
-   \`\`\`bash
+   ```bash
    npm install
-   \`\`\`
+   ```
 4. Inicie o servidor:
-   \`\`\`bash
+   ```bash
    npm start
-   \`\`\`
+   ```
 5. Escaneie o QR Code que aparecerá no terminal usando a câmera (iOS) ou o Expo Go (Android).
 
 ## 📦 Como gerar o APK (Android)
@@ -57,17 +57,17 @@ O **SaldoZen** é um aplicativo mobile focado em simplicidade e privacidade para
 Para construir o aplicativo instalável e enviá-lo diretamente para seu celular sem depender do Expo Go:
 
 1. Instale o EAS CLI:
-   \`\`\`bash
+   ```bash
    npm install -g eas-cli
-   \`\`\`
+   ```
 2. Faça o login na sua conta Expo (crie uma gratuitamente se necessário):
-   \`\`\`bash
+   ```bash
    eas login
-   \`\`\`
-3. Inicie o build local:
-   \`\`\`bash
+   ```
+3. Inicie o build na nuvem do Expo (adicione `--local` para buildar na sua máquina):
+   ```bash
    eas build -p android --profile preview
-   \`\`\`
+   ```
 4. Ao fim do processo, escaneie o código gerado para instalar o `.apk` no seu celular.
 
 ---

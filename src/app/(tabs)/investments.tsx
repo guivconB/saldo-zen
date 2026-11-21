@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Modal, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { getInvestments, addInvestment, deleteInvestment, Investment } from '../../database/database';
@@ -6,16 +6,13 @@ import { formatCurrency, parseCurrency } from '../../utils/money';
 import { confirmDelete } from '../../utils/confirm';
 
 export default function Investments() {
-  const [investments, setInvestments] = useState<Investment[]>([]);
+  // A leitura do SQLite é síncrona, então a lista já nasce carregada.
+  const [investments, setInvestments] = useState<Investment[]>(() => getInvestments());
   const [modalVisible, setModalVisible] = useState(false);
   
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Outros');
-
-  useEffect(() => {
-    loadInvestments();
-  }, []);
 
   const loadInvestments = () => {
     setInvestments(getInvestments());

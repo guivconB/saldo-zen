@@ -1,12 +1,12 @@
 import { Stack } from 'expo-router';
-import { useEffect } from 'react';
 import { initDatabase } from '../database/database';
 
-export default function RootLayout() {
-  useEffect(() => {
-    initDatabase();
-  }, []);
+// Cria as tabelas antes de qualquer tela renderizar. Num useEffect daqui, a criação
+// aconteceria depois dos efeitos das telas filhas, e a primeira abertura do app
+// tentaria ler tabelas que ainda não existem.
+initDatabase();
 
+export default function RootLayout() {
   return (
     <Stack>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

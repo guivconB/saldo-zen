@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Modal, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { getTransactions, addTransaction, deleteTransaction, Transaction } from '../../database/database';
@@ -6,7 +6,8 @@ import { formatCurrency, parseCurrency } from '../../utils/money';
 import { confirmDelete } from '../../utils/confirm';
 
 export default function Transactions() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  // A leitura do SQLite é síncrona, então a lista já nasce carregada.
+  const [transactions, setTransactions] = useState<Transaction[]>(() => getTransactions());
   const [modalVisible, setModalVisible] = useState(false);
   
   const [description, setDescription] = useState('');
@@ -14,10 +15,6 @@ export default function Transactions() {
   const [type, setType] = useState<'income' | 'expense'>('expense');
   const [category, setCategory] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'credit' | 'debit'>('debit');
-
-  useEffect(() => {
-    loadTransactions();
-  }, []);
 
   const loadTransactions = () => {
     setTransactions(getTransactions());

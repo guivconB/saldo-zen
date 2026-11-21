@@ -41,7 +41,7 @@ Débitos conhecidos:
 - Valores são lidos por `parseCurrency` (`src/utils/money.ts`, aceita `1.299,90`), mas ainda falta máscara monetária em tempo real; a validação ainda usa `Alert.alert`.
 - Botão de CSV deveria ir para o header/configurações.
 - Itens de `FlatList` sem memoização, números sem `fontVariant: ['tabular-nums']`.
-- Não há testes nem ESLint instalado (`npm run lint` falha).
+- Não há testes automatizados. O lint (`npm run lint`, ESLint do Expo) passa sem avisos.
 
 Roadmap em 7 passos:
 

@@ -17,13 +17,7 @@ export default function Budgets() {
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
 
-  useFocusEffect(
-    useCallback(() => {
-      loadData();
-    }, [])
-  );
-
-  const loadData = () => {
+  const loadData = useCallback(() => {
     setBudgets(getBudgets());
     
     // Calculate current month's expenses
@@ -39,7 +33,9 @@ export default function Budgets() {
       }
     });
     setExpensesByCategory(catMap);
-  };
+  }, []);
+
+  useFocusEffect(loadData);
 
   const handleAdd = () => {
     const parsedAmount = parseCurrency(amount);
@@ -71,7 +67,7 @@ export default function Budgets() {
       } else {
         Alert.alert('Aviso', 'Compartilhamento não disponível no seu dispositivo.');
       }
-    } catch (error) {
+    } catch {
       Alert.alert('Erro', 'Não foi possível exportar os dados.');
     }
   };

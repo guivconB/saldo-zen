@@ -32,8 +32,8 @@ export function initDatabase() {
 
   try {
     db.execSync('ALTER TABLE transactions ADD COLUMN paymentMethod TEXT DEFAULT "debit";');
-  } catch (e) {
-    // Column might already exist
+  } catch {
+    // A coluna já existe em bancos criados depois desta migração
   }
 }
 

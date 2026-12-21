@@ -1,33 +1,32 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Modal, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { getInvestments, addInvestment, deleteInvestment, Investment } from '../../database/database';
+import { formatCurrency, parseCurrency } from '../../utils/money';
+import { confirmDelete } from '../../utils/confirm';
 
 export default function Investments() {
-  const [investments, setInvestments] = useState<Investment[]>([]);
+  // A leitura do SQLite é síncrona, então a lista já nasce carregada.
+  const [investments, setInvestments] = useState<Investment[]>(() => getInvestments());
   const [modalVisible, setModalVisible] = useState(false);
   
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Outros');
 
-  useEffect(() => {
-    loadInvestments();
-  }, []);
-
   const loadInvestments = () => {
     setInvestments(getInvestments());
   };
 
   const handleAdd = () => {
-    const parsedAmount = parseFloat(amount.replace(',', '.'));
-    if (!name || isNaN(parsedAmount) || !category) {
-      Alert.alert('Erro', 'Preencha todos os campos corretamente (use . ou , para centavos).');
+    const parsedAmount = parseCurrency(amount);
+    if (!name.trim() || parsedAmount === null || !category) {
+      Alert.alert('Erro', 'Preencha o nome e um valor maior que zero (ex: 1.500,00).');
       return;
     }
 
     addInvestment({
-      name,
+      name: name.trim(),
       amount: parsedAmount,
       category,
       date: new Date().toISOString(),
@@ -41,13 +40,11 @@ export default function Investments() {
     loadInvestments();
   };
 
-  const handleDelete = (id: number) => {
-    deleteInvestment(id);
-    loadInvestments();
-  };
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+  const handleDelete = (item: Investment) => {
+    confirmDelete(`"${item.name}"`, () => {
+      deleteInvestment(item.id!);
+      loadInvestments();
+    });
   };
 
   const categories = ['Tesouro Direto', 'Ações', 'FIIs', 'Cripto', 'Outros'];
@@ -73,7 +70,7 @@ export default function Investments() {
       </View>
       <View style={styles.cardRight}>
         <Text style={styles.amount}>{formatCurrency(item.amount)}</Text>
-        <TouchableOpacity onPress={() => handleDelete(item.id!)} style={styles.deleteBtn}>
+        <TouchableOpacity onPress={() => handleDelete(item)} style={styles.deleteBtn} hitSlop={12} accessibilityLabel={`Excluir ${item.name}`}>
           <MaterialIcons name="delete-outline" size={20} color="#999" />
         </TouchableOpacity>
       </View>

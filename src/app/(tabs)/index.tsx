@@ -4,8 +4,17 @@ import { useFocusEffect } from 'expo-router';
 import { PieChart } from 'react-native-chart-kit';
 import { MaterialIcons } from '@expo/vector-icons';
 import { getTransactions, getInvestments } from '../../database/database';
+import { formatCurrency } from '../../utils/money';
 
 const colors = ['#f44336', '#ff9800', '#2196f3', '#9c27b0', '#009688', '#795548', '#607d8b', '#e91e63', '#3f51b5', '#4caf50'];
+
+type ChartSlice = {
+  name: string;
+  amount: number;
+  color: string;
+  legendFontColor: string;
+  legendFontSize: number;
+};
 
 export default function Home() {
   const { width: screenWidth } = useWindowDimensions();
@@ -13,7 +22,7 @@ export default function Home() {
   const [incomes, setIncomes] = useState(0);
   const [expenses, setExpenses] = useState(0);
   const [totalInvestments, setTotalInvestments] = useState(0);
-  const [expensesByCategory, setExpensesByCategory] = useState<any[]>([]);
+  const [expensesByCategory, setExpensesByCategory] = useState<ChartSlice[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -41,21 +50,19 @@ export default function Home() {
       investments.forEach(i => invTotal += i.amount);
       setTotalInvestments(invTotal);
 
-      const chartData = Object.keys(catMap).map((cat, index) => ({
-        name: cat,
-        amount: catMap[cat],
-        color: colors[index % colors.length],
-        legendFontColor: '#333',
-        legendFontSize: 13,
-      }));
-      chartData.sort((a, b) => b.amount - a.amount);
+      // Ordena antes de atribuir as cores, para a maior categoria sempre ter a primeira cor.
+      const chartData: ChartSlice[] = Object.keys(catMap)
+        .sort((a, b) => catMap[b] - catMap[a])
+        .map((cat, index) => ({
+          name: cat,
+          amount: catMap[cat],
+          color: colors[index % colors.length],
+          legendFontColor: '#333',
+          legendFontSize: 13,
+        }));
       setExpensesByCategory(chartData);
     }, [])
   );
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-  };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>

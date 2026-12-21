@@ -1,10 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Modal, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { getTransactions, addTransaction, deleteTransaction, Transaction } from '../../database/database';
+import { formatCurrency, parseCurrency } from '../../utils/money';
+import { confirmDelete } from '../../utils/confirm';
 
 export default function Transactions() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  // A leitura do SQLite é síncrona, então a lista já nasce carregada.
+  const [transactions, setTransactions] = useState<Transaction[]>(() => getTransactions());
   const [modalVisible, setModalVisible] = useState(false);
   
   const [description, setDescription] = useState('');
@@ -13,26 +16,22 @@ export default function Transactions() {
   const [category, setCategory] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'credit' | 'debit'>('debit');
 
-  useEffect(() => {
-    loadTransactions();
-  }, []);
-
   const loadTransactions = () => {
     setTransactions(getTransactions());
   };
 
   const handleAdd = () => {
-    const parsedAmount = parseFloat(amount.replace(',', '.'));
-    if (!description || isNaN(parsedAmount) || !category) {
-      Alert.alert('Erro', 'Preencha todos os campos corretamente.');
+    const parsedAmount = parseCurrency(amount);
+    if (!description.trim() || parsedAmount === null || !category.trim()) {
+      Alert.alert('Erro', 'Preencha todos os campos e um valor maior que zero (ex: 150,50).');
       return;
     }
 
     addTransaction({
-      description,
+      description: description.trim(),
       amount: parsedAmount,
       type,
-      category,
+      category: category.trim(),
       paymentMethod: type === 'expense' ? paymentMethod : undefined,
       date: new Date().toISOString(),
     });
@@ -46,13 +45,11 @@ export default function Transactions() {
     loadTransactions();
   };
 
-  const handleDelete = (id: number) => {
-    deleteTransaction(id);
-    loadTransactions();
-  };
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+  const handleDelete = (item: Transaction) => {
+    confirmDelete(`"${item.description}"`, () => {
+      deleteTransaction(item.id!);
+      loadTransactions();
+    });
   };
 
   const renderItem = ({ item }: { item: Transaction }) => {
@@ -82,7 +79,7 @@ export default function Transactions() {
           <Text style={[styles.amount, { color: isIncome ? '#2e7d32' : '#c62828' }]}>
             {isIncome ? '+' : '-'} {formatCurrency(item.amount)}
           </Text>
-          <TouchableOpacity onPress={() => handleDelete(item.id!)} style={styles.deleteBtn}>
+          <TouchableOpacity onPress={() => handleDelete(item)} style={styles.deleteBtn} hitSlop={12} accessibilityLabel={`Excluir ${item.description}`}>
             <MaterialIcons name="delete-outline" size={20} color="#999" />
           </TouchableOpacity>
         </View>
@@ -156,7 +153,7 @@ export default function Transactions() {
 
             <TextInput
               style={styles.input}
-              placeholder="Valor (ex: 150.50)"
+              placeholder="Valor (ex: 150,50)"
               value={amount}
               onChangeText={setAmount}
               keyboardType="numeric"
